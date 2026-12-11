@@ -1,0 +1,18 @@
+{
+  "name": "Մարզասրահ",
+  "short_name": "Մարզասրահ",
+  "description": "Այցելությունների և աբոնեմենտների հաշվառում մարզչի համար",
+  "lang": "hy",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b48d4",
+  "theme_color": "#1b48d4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

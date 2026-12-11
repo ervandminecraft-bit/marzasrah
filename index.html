@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Մարզասրահ</title>
+<meta name="description" content="Այցելությունների և աբոնեմենտների հաշվառում մարզչի համար">
+<meta name="theme-color" content="#1b48d4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Մարզասրահ">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* ===== Цвета: светлая и тёмная тема (выбирается по настройке телефона) ===== */
+:root{color-scheme:light dark;--bg:#fff;--ink:#12151c;--mut:#555c6b;--line:#e2e5ec;--soft:#f0f2f7;--blue:#1b48d4;--deep:#1338ab;--link:#1b48d4;--red:#c8141f;--redbg:#ffe6e6;--yel:#ffc71f;--yelbg:#fff0c2;--yelink:#5f4500}
+@media(prefers-color-scheme:dark){:root{--bg:#10141d;--ink:#f3f5fa;--mut:#a9b1c2;--line:#2a3040;--soft:#1b2130;--blue:#2a55dd;--deep:#1b3ca6;--link:#8fabff;--red:#ff8d90;--redbg:#4a1a20;--yelbg:#463812;--yelink:#ffdf80}}
+
+/* ===== Основа ===== */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.4 "Noto Sans Armenian",Roboto,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+h2,h3,p{margin:0}svg{display:block;flex:none}
+h3{font-size:18px;margin:24px 0 8px}
+#app{position:relative;max-width:560px;height:100%;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.pad{padding:18px}
+.note{font-size:14px;color:var(--mut);margin-top:12px}
+.none{padding:36px 24px;text-align:center;color:var(--mut)}
+
+/* ===== Шапка ===== */
+.hd{background:var(--blue);color:#fff;position:relative;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}
+.hd.past{background:#3a4254}.hd.past .nav button{background:#262c3a}
+.hd h2{font-size:28px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.hd p{margin-top:4px}
+.hd.day{min-height:176px}.hd.day .t{position:relative;width:56%}
+.plate{position:absolute;right:-34px;top:calc(env(safe-area-inset-top) - 16px);width:212px;height:212px}
+.nav{display:flex;gap:8px}.hd.day .nav{margin-top:18px}
+.nav button{width:48px;height:44px;border-radius:12px;background:var(--deep);display:grid;place-items:center}
+.hl{display:flex;align-items:center;gap:8px}.hl h2{flex:1;font-size:25px}
+
+/* ===== Поиск, группы, фильтры ===== */
+.tools{padding:12px 16px 8px;background:var(--bg);position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+.find{display:flex;gap:8px;margin-top:8px}
+.find input{flex:1;height:48px;border-radius:14px;border:2px solid transparent;background:var(--soft);padding:0 14px;font-size:16px}
+.find input::placeholder{color:var(--mut);opacity:1}
+.add{width:48px;height:48px;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:3px}
+.seg button{flex:1 1 auto;min-height:44px;border-radius:11px;font-size:14px;font-weight:600;color:var(--mut);padding:0 6px}
+.seg [aria-pressed=true]{background:var(--blue);color:#fff}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:0 12px;border-radius:12px;font-size:14px;font-weight:600;color:var(--mut);border:2px solid var(--line)}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ===== Строка человека ===== */
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-right:14px}
+.who{flex:1;text-align:left;padding:12px 8px 12px 16px;min-height:78px}
+.nm{display:block;font-size:17px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.st{display:flex;align-items:center;gap:6px 8px;margin-top:6px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.st b{color:var(--ink);font-size:15px;white-space:nowrap}
+.bar{display:flex;gap:2px}.bar i{width:6px;height:14px;border-radius:2px;background:var(--line)}.bar i.f{background:var(--link)}.bar.low i.f{background:var(--yel)}
+.tag{font-size:14px;font-weight:700;border-radius:7px;padding:2px 8px;background:var(--soft);color:var(--ink)}
+.tag.bad{background:var(--redbg);color:var(--red)}.tag.end{background:var(--yelbg);color:var(--yelink)}
+.mk{flex:none;width:62px;min-height:70px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:14px;font-weight:700;color:var(--link)}
+.mk svg{width:50px;height:50px}
+.tm{font-size:17px;font-weight:700;color:var(--link)}
+
+/* ===== Нижнее меню ===== */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{min-height:56px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--mut);border-radius:14px}
+.tabs [aria-current=page]{color:var(--link);font-weight:700}
+
+/* ===== Календарь ===== */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px 12px 4px}
+.cal span{font-size:13px;font-weight:600;color:var(--mut);text-align:center;padding:4px 0}
+.cal button{position:relative;height:52px;border-radius:12px;background:var(--soft);display:grid;align-content:center;justify-items:center;line-height:1.15;font-size:16px;font-weight:700}
+.cal button small{font-size:13px;font-weight:600;color:var(--link);min-height:16px}
+.cal .today{box-shadow:inset 0 0 0 2px var(--link)}
+.cal [aria-pressed=true]{background:var(--blue);color:#fff}.cal [aria-pressed=true] small{color:#fff}
+.cal u{position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 1px #8a6500}
+.key{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:4px 16px 0;font-size:13px;color:var(--mut)}
+.key u{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 1px #8a6500;margin-right:6px}.key b{color:var(--link)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tiles button{display:flex;align-items:center;gap:8px;text-align:left;min-height:60px;border-radius:14px;background:var(--soft);padding:6px 12px;font-size:14px;font-weight:600;line-height:1.2}
+.tiles b{font-size:28px;font-weight:700;line-height:1}
+.tiles [aria-pressed=true]{background:var(--blue);color:#fff}
+
+/* ===== Таблица месяца ===== */
+.mwrap{flex:1;overflow:auto;overscroll-behavior:contain}
+.mt{border-collapse:separate;border-spacing:0;font-size:14px}
+.mt th,.mt td{height:44px;border-bottom:1px solid var(--line);padding:0;text-align:center;background:var(--bg)}
+.mt thead th{position:sticky;top:0;z-index:2;font-weight:700;color:var(--mut)}
+.mt .n{position:sticky;left:0;z-index:1;width:140px;min-width:140px;max-width:140px;text-align:left;padding:0 4px 0 12px;font-weight:700;line-height:1.15;font-size:13px;overflow-wrap:anywhere}
+.mt .s{position:sticky;left:140px;z-index:1;min-width:46px;font-size:18px;font-weight:700;border-right:2px solid var(--line)}
+.mt thead .n,.mt thead .s{z-index:4;font-size:13px;color:var(--mut)}
+.mt .c{min-width:31px}.mt .c svg{width:22px;height:22px;margin:auto}
+.mt .now{background:var(--soft)}.mt thead .now{background:var(--blue);color:#fff}
+
+/* ===== Карточка, формы, окна ===== */
+.over{position:absolute;inset:0;background:var(--bg);z-index:6;overflow-y:auto;overscroll-behavior:contain}
+.shade{position:absolute;inset:0;background:rgba(8,11,18,.6);z-index:7;display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-height:100%;overflow-y:auto;border-radius:24px 24px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:22px;line-height:1.2}.sheet>p{margin-top:8px}
+.top{display:flex;justify-content:space-between;margin-bottom:6px}
+.back{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+.left{display:flex;align-items:flex-end;gap:12px;margin-top:14px}.left strong{font-size:76px;line-height:.9;font-weight:700}.left span{line-height:1.3;padding-bottom:4px}
+.big{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:16px}.big i{height:30px;border-radius:5px;background:var(--deep)}.big i.f{background:#fff}.big.low i.f{background:var(--yel)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}.kv b{text-align:right}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:16px;background:var(--blue);color:#fff;font-weight:700;padding:8px 14px;margin-top:16px;line-height:1.2}
+.btn.alt{background:var(--soft);color:var(--ink);font-weight:700;margin-top:10px}.btn.warn{background:#c8141f}.btn.del{background:none;color:var(--red);font-weight:700;margin-top:10px}
+.vis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vis>*{background:var(--soft);border-radius:12px;padding:9px 10px;font-size:14px;color:var(--mut);text-align:left;min-height:56px}.vis b{display:block;color:var(--ink);font-size:16px}
+.fld{display:block;margin-top:16px;font-weight:600}
+.fld input,.fld textarea{display:block;width:100%;height:52px;margin-top:6px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:0 14px;font-size:17px;font-weight:500}
+.fld textarea{height:190px;padding:12px 14px;resize:vertical}
+.kv input{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-weight:700}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;border:0;padding:0}
+.pick label{display:flex;align-items:center;gap:8px;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:0 10px;font-size:15px;font-weight:600}
+.pick input,.ck input{width:22px;height:22px;accent-color:#1b48d4;flex:none;margin:0}
+.ck{display:flex;align-items:center;gap:12px;min-height:56px;margin-top:8px;font-weight:600}
+.err{color:var(--red);font-weight:700;margin-top:10px}.err:empty{display:none}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.sum b{display:block;font-size:36px;line-height:1.05;font-weight:700}.sum span{font-size:14px;line-height:1.25;display:block}
+#toast{position:fixed;left:50%;transform:translateX(-50%);width:min(536px,calc(100% - 24px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;min-height:56px}
+#toast[hidden]{display:none}#toast.w{background:#c8141f;color:#fff}#toast span{flex:1;overflow-wrap:anywhere}
+#toast button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="file" hidden>
+<script>
+'use strict';
+{
+/* ===== Даты и мелкие помощники ===== */
+const SIZE = 12;                       // занятий в абонементе
+const KEY = 'marzasrah-v1';            // ключ хранилища в телефоне
+const MON = ['հունվար','փետրվար','մարտ','ապրիլ','մայիս','հունիս','հուլիս','օգոստոս','սեպտեմբեր','հոկտեմբեր','նոյեմբեր','դեկտեմբեր'];
+const WD = ['կիրակի','երկուշաբթի','երեքշաբթի','չորեքշաբթի','հինգշաբթի','ուրբաթ','շաբաթ'];
+const GR = {k:'Երեխաներ', a:'Մեծահասակներ'}, GR1 = {k:'Երեխա', a:'Մեծահասակ'};
+const p2 = n => String(n).padStart(2,'0');
+const key = d => d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate());
+const dt = k => new Date(+k.slice(0,4), k.slice(5,7)-1, +k.slice(8,10));
+const today = () => key(new Date());
+const clock = () => { const n = new Date(); return p2(n.getHours()) + ':' + p2(n.getMinutes()) };
+const shift = (k,n) => { const d = dt(k); d.setDate(d.getDate()+n); return key(d) };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const dm = k => { const d = dt(k); return d.getDate() + ' ' + MON[d.getMonth()] + 'ի' + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) };
+const num = k => k.slice(8,10) + '.' + k.slice(5,7) + '.' + k.slice(0,4);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const coll = new Intl.Collator('hy');
+const norm = s => s.trim().replace(/\s+/g,' ');
+const low = s => norm(s).toLocaleLowerCase();
+
+/* ===== Данные =====
+   P: люди {id, n имя, g группа, note, c дата добавления, ar дата архива, adj поправка остатка,
+            ps абонементы [{id, d с какого дня, pd дата оплаты или null, b первый}]}
+   V: посещения {дата: {id человека: время или ''}}
+   bk: дата последней копии */
+let DB = {v:1, P:[], V:{}, bk:null}, IDX = null;
+
+const isDay = k => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && key(dt(k)) === k;
+const isId = k => typeof k === 'string' && /^[a-z0-9]{1,24}$/.test(k);
+function clean(o){                     // проверяет прочитанные данные, чтобы битый файл не сломал приложение
+  if(!o || o.v !== 1 || !Array.isArray(o.P) || !o.V || typeof o.V !== 'object') throw new Error('format');
+  const ids = new Set(), P = o.P.map(p => {
+    if(!p || !isId(p.id) || ids.has(p.id) || typeof p.n !== 'string' || !norm(p.n) || !Array.isArray(p.ps)) throw new Error('person');
+    ids.add(p.id);
+    return {id:p.id, n:norm(p.n).slice(0,80), g:p.g === 'k' ? 'k' : 'a', note:String(p.note || '').slice(0,500),
+      c:isDay(p.c) ? p.c : today(), ar:isDay(p.ar) ? p.ar : null, adj:Number.isInteger(p.adj) ? p.adj : 0,
+      ps:p.ps.map(x => ({id:isId(x.id) ? x.id : uid(), d:isDay(x.d) ? x.d : today(), pd:isDay(x.pd) ? x.pd : null, b:!!x.b}))};
+  });
+  const V = {};
+  for(const k of Object.keys(o.V)) if(isDay(k)) for(const id of Object.keys(o.V[k] || {}))
+    if(ids.has(id)) (V[k] = V[k] || {})[id] = /^\d\d:\d\d$/.test(o.V[k][id]) ? o.V[k][id] : '';
+  return {v:1, P, V, bk:isDay(o.bk) ? o.bk : null};
+}
+function load(){
+  let raw = null;
+  try{ raw = localStorage.getItem(KEY); if(raw) DB = clean(JSON.parse(raw)) }
+  catch(e){ if(raw){ try{ localStorage.setItem(KEY + '-bad', raw) }catch(_){} return false } }
+  return true;
+}
+function save(){
+  IDX = null;
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); return true }
+  catch(e){ setTimeout(() => say('Տվյալները չեն պահպանվել։ Ազատեք տեղ հեռախոսում', null, true), 0); return false }
+}
+
+/* ===== Расчёты ===== */
+const FAR = '9999-12-31';
+const person = id => DB.P.find(p => p.id === id);
+const came = (k,id) => !!DB.V[k] && Object.prototype.hasOwnProperty.call(DB.V[k], id);
+const days = id => {                   // все дни посещений человека, по возрастанию
+  if(!IDX){ IDX = {}; for(const k of Object.keys(DB.V).sort()) for(const i of Object.keys(DB.V[k])) (IDX[i] = IDX[i] || []).push(k) }
+  return IDX[id] || [];
+};
+const left = (p,k=FAR) => p.adj + SIZE * p.ps.filter(x => x.b || x.d <= k).length - days(p.id).filter(d => d <= k).length;
+const owes = (p,k=FAR) => { const q = k < p.c ? p.c : k; return p.ps.some(x => (x.b || x.d <= k) && (!x.pd || x.pd > q)) || left(p,k) < 0 };
+const lastPay = (p,k=FAR) => p.ps.map(x => x.pd).filter(d => d && d <= k).sort().pop() || null;
+const paidOn = (p,k) => p.ps.some(x => x.pd === k);
+const there = (p,k) => came(k,p.id) || (p.c <= k && (!p.ar || p.ar > k));
+const inG = p => S.g === 'all' || p.g === S.g;
+const sortP = () => DB.P.sort((a,b) => coll.compare(a.n,b.n));
+
+/* ===== Состояние экрана ===== */
+const S = {tab:'day', g:'all', f:'', q:'', d:today(), c:today(), cm:today().slice(0,7), cf:'in', m:today().slice(0,7), r:today(), seen:today(), jump:true, was:''};
+let ST = [];                           // открытые поверх окна: карточка, форма, оплата, вопрос
+
+/* ===== Рисунки ===== */
+const ic = p => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+const I = {l:'M15 5l-7 7 7 7', r:'M9 5l7 7-7 7', plus:'M12 5v14M5 12h14', day:'M4 12.5l5 5L20 6.5', cal:'M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M8 14.5h3M8 17h6', mon:'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14M15 5v14', rep:'M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v5h16v-5', save:'M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v5h16v-5', pen:'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z'};
+const disc = on => on
+  ? '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="24" fill="var(--blue)"/><circle cx="25" cy="25" r="18" fill="none" stroke="var(--deep)" stroke-width="3"/><path d="M15.5 25.5l6.5 6.5 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  : '<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22.5" fill="none" stroke="var(--mut)" stroke-width="3"/><circle cx="25" cy="25" r="5" fill="none" stroke="var(--mut)" stroke-width="2.5"/></svg>';
+const dot = '<svg viewBox="0 0 22 22" role="img" aria-label="Եկել է"><circle cx="11" cy="11" r="10" fill="var(--blue)"/><path d="M6.5 11.3l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const plate = (n,t) => `<svg class="plate" viewBox="0 0 212 212" role="img" aria-label="Եկել է ${n}, ընդամենը ${t}"><circle cx="106" cy="110" r="102" fill="#0f2f93"/><circle cx="106" cy="106" r="102" fill="#f7f9ff"/><circle cx="106" cy="106" r="90" fill="none" stroke="#ffc71f" stroke-width="7"/><circle cx="106" cy="106" r="72" fill="#e3e9fb"/><text x="94" y="119" text-anchor="middle" font-size="60" font-weight="700" fill="#12151c">${n}</text><text x="94" y="144" text-anchor="middle" font-size="17" font-weight="600" fill="#3d4557">${t}-ից</text></svg>`;
+const bar = (n,c) => `<span class="${c}${n <= 2 ? ' low' : ''}" aria-hidden="true">${Array.from({length:SIZE}, (_,i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span>`;
+const tags = (p,k) => { const n = left(p,k), o = owes(p,k);
+  return (n < 0 ? `<span class="tag bad">Պարտք՝ ${-n}</span>` : n === 0 ? '<span class="tag end">Վերջացել է</span>' : '') + (o && n >= 0 ? '<span class="tag bad">Վճարված չէ</span>' : '') };
+const status = (p,k) => { const n = left(p,k); return bar(n,'bar') + `<b>${n > SIZE ? n : Math.max(0,n) + ' / ' + SIZE}</b>` + tags(p,k) };
+
+/* ===== Общие части ===== */
+const tabs = () => `<nav class="tabs">${[['day','Այսօր'],['cal','Օրացույց'],['mon','Ամիս'],['rep','Ուղարկել']].map(([k,t]) => `<button data-a="tab" data-v="${k}"${S.tab === k ? ' aria-current="page"' : ''}>${ic(I[k])}${t}</button>`).join('')}</nav>`;
+const groups = () => `<div class="seg" role="group" aria-label="Խումբ">${[['all','Բոլորը'],['k',GR.k],['a',GR.a]].map(([k,t]) => `<button data-a="g" data-v="${k}" aria-pressed="${S.g === k}">${t}</button>`).join('')}</div>`;
+const arrows = (a,stop,w1,w2) => `<div class="nav"><button data-a="${a}" data-v="-1" aria-label="${w1}">${ic(I.l)}</button><button data-a="${a}" data-v="1" aria-label="${w2}"${stop ? ' disabled' : ''}>${ic(I.r)}</button></div>`;
+const moveM = (m,n) => key(new Date(+m.slice(0,4), m.slice(5,7)-1+n, 1)).slice(0,7);
+const monName = m => cap(MON[m.slice(5,7)-1]) + '<br>' + m.slice(0,4);
+const monDays = m => Array.from({length:new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate()}, (_,i) => m + '-' + p2(i+1));
+
+/* ===== Экран «Сегодня» ===== */
+const dayList = () => DB.P.filter(p => inG(p) && (!p.ar || came(S.d,p.id)));
+function dayRows(){
+  const q = low(S.q), a = dayList().filter(p => low(p.n).includes(q) && (!S.f || (S.f === 'in' ? came(S.d,p.id) : S.f === 'out' ? !came(S.d,p.id) : owes(p) || left(p) <= 0)));
+  if(!DB.P.length) return `<div class="none"><p>Դեռ ոչ ոք ավելացված չէ։</p><button class="btn" data-a="new">${ic(I.plus)}Ավելացնել այցելու</button><button class="btn alt" data-a="many">Ավելացնել ցուցակով</button></div>`;
+  return a.map(p => { const on = came(S.d,p.id);
+    return `<div class="row"><button class="who" data-a="open" data-v="${p.id}"><span class="nm">${esc(p.n)}</span><span class="st">${status(p)}</span></button><button class="mk" data-a="mark" data-v="${p.id}" aria-pressed="${on}" aria-label="Նշել՝ ${esc(p.n)}">${disc(on)}${on ? DB.V[S.d][p.id] : ''}</button></div>` }).join('') || '<p class="none">Ոչ ոք չի գտնվել</p>';
+}
+function vDay(){
+  const t = S.d === today(), a = dayList(), w = WD[dt(S.d).getDay()];
+  return `<div class="main"><div class="hd day${t ? '' : ' past'}">${plate(a.filter(p => came(S.d,p.id)).length, a.length)}<div class="t"><h2>${t ? 'Այսօր' : cap(w)}</h2><p>${dm(S.d)}${t ? ',<br>' + w : ''}</p>${arrows('dd',t,'Նախորդ օրը','Հաջորդ օրը')}</div></div>
+<div class="tools">${groups()}<div class="find"><input type="search" id="q" placeholder="Փնտրել անունով" aria-label="Փնտրել անունով" value="${esc(S.q)}" autocomplete="off"><button class="add" data-a="new" aria-label="Նոր այցելու">${ic(I.plus)}</button></div><div class="chips">${[['in','Եկել են'],['out','Չեն եկել'],['due','Պետք է վճարեն']].map(([k,n]) => `<button data-a="f" data-v="${k}" aria-pressed="${S.f === k}">${n}</button>`).join('')}</div></div><div id="list">${dayRows()}</div></div>`;
+}
+
+/* ===== Экран «Календарь» ===== */
+function vCal(){
+  const T = today(), D = monDays(S.cm), pad = (dt(D[0]).getDay() + 6) % 7, G = DB.P.filter(inG);
+  const cells = D.map(k => { const n = G.filter(p => came(k,p.id)).length, pay = G.filter(p => paidOn(p,k)).length;
+    return `<button data-a="cd" data-v="${k}" class="${k === T ? 'today' : ''}" aria-pressed="${k === S.c}" aria-label="${dm(k)}, եկել է ${n}, վճարել է ${pay}"${k > T ? ' disabled' : ''}>${+k.slice(8)}<small>${n || ''}</small>${pay ? '<u></u>' : ''}</button>` }).join('');
+  const k = S.c, A = G.filter(p => there(p,k)), L = {in:A.filter(p => came(k,p.id)), out:A.filter(p => !came(k,p.id)), paid:A.filter(p => !owes(p,k)), no:A.filter(p => owes(p,k))};
+  if(S.cf === 'in') L.in.sort((a,b) => (DB.V[k][a.id] || '99').localeCompare(DB.V[k][b.id] || '99'));
+  if(S.cf === 'paid') L.paid.sort((a,b) => paidOn(b,k) - paidOn(a,k));
+  return `<div class="main"><div class="hd hl"><h2>${monName(S.cm)}</h2>${arrows('cm', S.cm >= T.slice(0,7), 'Նախորդ ամիսը', 'Հաջորդ ամիսը')}</div>
+<div style="padding:12px 16px 0">${groups()}</div>
+<div class="cal">${['Երկ','Երք','Չրք','Հնգ','Ուրբ','Շբթ','Կիր'].map(x => `<span>${x}</span>`).join('')}${'<i></i>'.repeat(pad)}${cells}</div>
+<div class="key"><span><b>7</b> քանի հոգի է եկել</span><span><u></u>վճարում է եղել</span></div>
+<div class="pad" style="padding-bottom:8px"><h3 style="margin-top:4px">${dm(k)}, ${WD[dt(k).getDay()]}</h3><div class="tiles">${[['in','Եկել են'],['out','Չեն եկել'],['paid','Վճարված է'],['no','Վճարված չէ']].map(([f,t]) => `<button data-a="cf" data-v="${f}" aria-pressed="${S.cf === f}"><b>${L[f].length}</b>${t}</button>`).join('')}</div></div>
+${L[S.cf].map(p => `<div class="row"><button class="who" data-a="open" data-v="${p.id}"><span class="nm">${esc(p.n)}</span><span class="st">${paidOn(p,k) ? '<span class="tag">Վճարել է այս օրը</span>' : ''}${status(p,k)}</span></button>${came(k,p.id) ? `<span class="tm">${DB.V[k][p.id] || '✓'}</span>` : ''}</div>`).join('') || '<p class="none">Ոչ ոք չկա</p>'}
+<div class="pad"><button class="btn alt" data-a="fix">${ic(I.pen)}Փոփոխել այս օրվա նշումները</button></div></div>`;
+}
+
+/* ===== Экран «Месяц» ===== */
+function vMon(){
+  const T = today(), D = monDays(S.m); let tot = 0;
+  const rows = DB.P.filter(p => inG(p) && (!p.ar || D.some(k => came(k,p.id)))).map(p => { let c = 0;
+    const t = D.map(k => { const x = came(k,p.id); if(x) c++; return `<td class="c${k === T ? ' now' : ''}">${x ? dot : ''}</td>` }).join('');
+    tot += c; return `<tr><th scope="row" class="n">${esc(p.n)}</th><td class="s">${c}</td>${t}</tr>` }).join('');
+  return `<div class="hd"><div class="hl"><h2>${monName(S.m)}</h2>${arrows('mm', S.m >= T.slice(0,7), 'Նախորդ ամիսը', 'Հաջորդ ամիսը')}</div><p>Ընդամենը ${tot} այցելություն</p></div><div style="padding:10px 16px">${groups()}</div>
+<div class="mwrap" tabindex="0" aria-label="Ամսվա աղյուսակ">${rows ? `<table class="mt"><thead><tr><th class="n">Անուն</th><th class="s">Օր</th>${D.map((k,i) => `<th class="c${k === T ? ' now' : ''}">${i+1}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p class="none">Ոչ ոք չկա</p>'}</div>`;
+}
+
+/* ===== Экран «Отправить» ===== */
+function vRep(){
+  const k = S.r, A = DB.P.filter(p => there(p,k)), m = k.slice(0,7), ar = DB.P.filter(p => p.ar).length;
+  const inK = A.filter(p => p.g === 'k' && came(k,p.id)).length, all = A.filter(p => came(k,p.id)).length;
+  const mt = DB.P.reduce((x,p) => x + days(p.id).filter(d => d.slice(0,7) === m && d <= k).length, 0);
+  return `<div class="main"><div class="hd"><h2>Հաշվետվություն</h2><p>${dm(k)}, ${WD[dt(k).getDay()]}</p><div class="sum"><div><b>${all}</b><span>եկել է այս օրը</span></div><div><b>${mt}</b><span>այցելություն այս ամիս</span></div><div><b>${A.filter(p => owes(p,k)).length}</b><span>չվճարած</span></div></div></div>
+<div class="pad"><div class="kv"><label for="rd">Օր</label><input type="date" id="rd" value="${k}" max="${today()}"></div><div class="kv"><span>${GR.k}</span><b>${inK}</b></div><div class="kv"><span>${GR.a}</span><b>${all - inK}</b></div>
+<button class="btn" data-a="xl" data-v="send"${DB.P.length ? '' : ' disabled'}>${ic(I.rep)}Ուղարկել Excel ֆայլը</button><button class="btn alt" data-a="xl" data-v="save"${DB.P.length ? '' : ' disabled'}>${ic(I.save)}Պահպանել հեռախոսում</button>
+<p class="note">Ֆայլում երեք էջ կա՝ օրը, ամիսը և վճարումները։ Միշտ ներառված են երկու խմբերն էլ։</p>
+<h3>Տվյալների պատճեն</h3><p>${DB.bk ? 'Վերջին պատճենը՝ ' + dm(DB.bk) : 'Պատճեն դեռ չկա։'}</p><button class="btn alt" data-a="bk"${DB.P.length ? '' : ' disabled'}>Պահպանել պատճենը</button><button class="btn alt" data-a="rs">Վերականգնել պատճենից</button>
+<p class="note">Տվյալները միայն այս հեռախոսում են։ Շաբաթը մեկ պատճենն ուղարկեք ինքներդ ձեզ։</p>
+${ar ? `<h3>Արխիվ</h3><button class="btn alt" data-a="arch">Բացել արխիվը (${ar})</button>` : ''}</div></div>`;
+}
+
+/* ===== Карточка человека ===== */
+const ctxDay = () => S.tab === 'cal' ? S.c : S.tab === 'day' ? S.d : today();
+const backB = '<button type="button" class="back" data-a="back">' + ic(I.l) + 'Հետ</button>';
+function oCard(o){
+  const p = person(o.id); if(!p) return '';
+  const n = left(p), k = ctxDay(), v = days(p.id).slice().reverse(), need = owes(p) || n <= 0, ps = p.ps.filter(x => x.pd).sort((a,b) => b.pd.localeCompare(a.pd));
+  return `<div class="over"><div class="hd"><div class="top">${backB}<button class="back" data-a="edit" data-v="${p.id}">${ic(I.pen)}Փոփոխել</button></div><h2>${esc(p.n)}</h2><p>${GR1[p.g]}${p.ar ? ', արխիվում' : ''}</p><div class="left"><strong>${Math.max(0,n)}</strong><span>պարապմունք է մնացել${n < 0 ? `<br>պարտք՝ ${-n}` : ''}</span></div>${bar(n,'big')}</div>
+<div class="pad" style="padding-top:8px"><div class="kv"><span>Աբոնեմենտ</span>${tags(p) ? `<span>${tags(p)}</span>` : '<b>Վճարված է</b>'}</div>${came(k,p.id) ? `<div class="kv"><label for="tm">Եկել է ${dm(k)}</label><input type="time" id="tm" data-d="${k}" data-v="${p.id}" value="${DB.V[k][p.id]}"></div>` : ''}${p.note ? `<div class="kv"><span>Նշում</span><b>${esc(p.note)}</b></div>` : ''}
+<button class="btn${need ? ' warn' : ''}" data-a="pay" data-v="${p.id}">Գրանցել վճարում</button>
+<h3>Վճարումներ</h3>${ps.length ? `<div class="vis">${ps.map(x => `<button data-a="pedit" data-v="${p.id}" data-x="${x.id}"><b>${dt(x.pd).getDate()} ${MON[dt(x.pd).getMonth()].slice(0,3)}</b>${x.pd.slice(0,4)}</button>`).join('')}</div>` : '<p class="note" style="margin-top:0">Դեռ վճարում չկա</p>'}
+<h3>Այցելություններ՝ ${v.length}</h3>${v.length ? `<div class="vis">${v.slice(0,24).map(d => `<div><b>${dt(d).getDate()} ${MON[dt(d).getMonth()].slice(0,3)}</b>${DB.V[d][p.id] || '—'}</div>`).join('')}</div>` : '<p class="note" style="margin-top:0">Դեռ այցելություն չկա</p>'}</div></div>`;
+}
+
+/* ===== Форма: новый человек, список, правка ===== */
+function oForm(o){
+  const p = o.id && person(o.id), g = p ? p.g : S.g === 'k' ? 'k' : S.g === 'a' ? 'a' : '';
+  return `<form class="over" data-form="person"><div class="hd"><div class="top">${backB}</div><h2>${p ? 'Փոփոխել' : o.many ? 'Ավելացնել ցուցակով' : 'Նոր այցելու'}</h2></div><div class="pad" style="padding-top:2px">
+${o.many ? '<label class="fld">Անուններ, ամեն մեկը նոր տողից<textarea name="n" id="fn" required></textarea></label>' : `<label class="fld">Անուն, ազգանուն<input type="text" name="n" id="fn" maxlength="80" required autocomplete="off" value="${p ? esc(p.n) : ''}"></label>`}
+<div class="fld" id="gl">Խումբ</div><div class="pick" role="radiogroup" aria-labelledby="gl">${['k','a'].map(x => `<label><input type="radio" name="g" value="${x}" required${g === x ? ' checked' : ''}>${GR1[x]}</label>`).join('')}</div>
+<label class="fld">Քանի՞ պարապմունք է մնացել<input type="number" name="l" id="fl" inputmode="numeric" min="${p ? -99 : 0}" max="99" step="1" required value="${p ? left(p) : SIZE}"></label>
+${p ? '' : `<label class="ck"><input type="checkbox" name="pd" id="fp" checked>Աբոնեմենտը վճարված է</label><label class="fld" id="fdl" style="margin-top:0">Վճարման օրը<input type="date" name="d" id="fd" required max="${today()}" value="${today()}"></label>`}
+${o.many ? '' : `<label class="fld">Նշում (ըստ ցանկության)<input type="text" name="note" id="ft" maxlength="200" autocomplete="off" value="${p ? esc(p.note) : ''}"></label>`}
+<p class="err" role="alert"></p><button class="btn">Պահպանել</button>
+${p ? `<button type="button" class="btn alt" data-a="ar" data-v="${p.id}">${p.ar ? 'Վերադարձնել արխիվից' : 'Տեղափոխել արխիվ'}</button><button type="button" class="btn del" data-a="del" data-v="${p.id}">Ջնջել ընդմիշտ</button>` : o.many ? '' : '<button type="button" class="btn alt" data-a="tomany">Ավելացնել ցուցակով</button>'}</div></form>`;
+}
+
+/* ===== Окно оплаты, вопрос, архив ===== */
+function oPay(o){
+  const p = person(o.id); if(!p) return '';
+  const x = o.x && p.ps.find(y => y.id === o.x), un = p.ps.some(y => !y.pd);
+  return `<div class="shade"><form class="sheet" data-form="pay"><h2>${x ? 'Փոփոխել վճարումը' : 'Գրանցել վճարում'}</h2><p><b>${esc(p.n)}</b><br>${x ? 'Ընտրեք ճիշտ օրը։' : un ? 'Վճարվում է ընթացիկ աբոնեմենտը։' : `Կավելանա ${SIZE} պարապմունք։`}</p><label class="fld">Վճարման օրը<input type="date" name="d" id="pd" required max="${today()}" value="${x ? x.pd : today()}"></label><button class="btn">Պահպանել</button>${x ? '<button type="button" class="btn del" data-a="pdel">Ջնջել վճարումը</button>' : ''}<button type="button" class="btn alt" data-a="back">Չեղարկել</button></form></div>`;
+}
+const oAsk = o => `<div class="shade"><div class="sheet" role="alertdialog" aria-labelledby="ah"><h2 id="ah">${o.h}</h2><p>${o.t}</p><button class="btn warn" data-a="yes">${o.y}</button><button class="btn alt" data-a="back">Չեղարկել</button></div></div>`;
+const oArch = () => `<div class="over"><div class="hd"><div class="top">${backB}</div><h2>Արխիվ</h2></div>${DB.P.filter(p => p.ar).map(p => `<div class="row"><button class="who" data-a="open" data-v="${p.id}"><span class="nm">${esc(p.n)}</span><span class="st">${GR1[p.g]}, արխիվում է ${dm(p.ar)}-ից</span></button></div>`).join('') || '<p class="none">Արխիվը դատարկ է</p>'}</div>`;
+
+/* ===== Рисование экрана ===== */
+const app = document.getElementById('app'), toast = document.getElementById('toast'), file = document.getElementById('file');
+const OV = {card:oCard, form:oForm, pay:oPay, ask:oAsk, arch:oArch};
+function draw(){
+  const m0 = app.querySelector('.main'), w0 = app.querySelector('.mwrap'), o0 = [...app.querySelectorAll(':scope>.over')].map(e => e.scrollTop), same = S.was === S.tab;
+  const st = m0 && same ? m0.scrollTop : 0, wp = w0 && same && !S.jump ? [w0.scrollLeft, w0.scrollTop] : null;
+  const f = document.activeElement, fa = f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"]` + (f.dataset.v ? `[data-v="${f.dataset.v}"]` : '') : '';
+  app.innerHTML = ({day:vDay, cal:vCal, mon:vMon, rep:vRep})[S.tab]() + tabs() + ST.map(o => OV[o.k](o)).join('');
+  const m = app.querySelector('.main'), w = app.querySelector('.mwrap');
+  if(m) m.scrollTop = st;
+  if(w){ if(wp){ w.scrollLeft = wp[0]; w.scrollTop = wp[1] } else if(S.m === today().slice(0,7)) w.scrollLeft = Math.max(0, +today().slice(8) * 31 - (w.clientWidth - 186)) }
+  app.querySelectorAll(':scope>.over').forEach((e,i) => { if(o0[i]) e.scrollTop = o0[i] });
+  if(fa){ const e = app.querySelector(fa); if(e) e.focus({preventScroll:true}) }
+  S.was = S.tab; S.jump = false;
+}
+let tmr, undo = null;
+function say(t,u,w){
+  undo = u || null; toast.className = w ? 'w' : ''; toast.innerHTML = `<span>${esc(t)}</span>${u ? '<button>Հետարկել</button>' : ''}`; toast.hidden = false;
+  clearTimeout(tmr); tmr = setTimeout(() => { toast.hidden = true }, u ? 6000 : 4500);
+}
+toast.addEventListener('click', e => { if(e.target.closest('button') && undo){ const u = undo; undo = null; toast.hidden = true; u(); save(); draw() } });
+
+/* ===== Окна и кнопка «Назад» телефона ===== */
+const push = o => { ST.push(o); history.pushState({n:ST.length}, ''); draw() };
+let busy = false;                      // окно закрывается: второе быстрое нажатие не должно сработать
+const pop = (n=1) => { if(busy || !ST.length) return; busy = true; history.go(-Math.min(n, ST.length)) };
+addEventListener('popstate', e => { busy = false; const n = (e.state && e.state.n) || 0; if(n < ST.length){ ST.length = n; draw() } else if(n > ST.length) history.go(ST.length - n) });
+
+/* ===== Действия ===== */
+const A = {
+  tab(v){ S.tab = v; S.jump = true; if(v === 'day'){ S.d = today(); S.was = '' } if(v === 'rep') S.r = today(); draw() },
+  g(v){ S.g = v; draw() },
+  f(v){ S.f = S.f === v ? '' : v; draw() },
+  dd(v){ const k = shift(S.d,+v); if(k <= today()) S.d = k; draw() },
+  cd(v){ S.c = v; draw() },
+  cf(v){ S.cf = v; draw() },
+  cm(v){ S.cm = moveM(S.cm,+v); const T = today(); S.c = S.cm === T.slice(0,7) ? T : S.cm + '-01'; draw() },
+  mm(v){ S.m = moveM(S.m,+v); S.jump = true; draw() },
+  fix(){ S.d = S.c; S.tab = 'day'; S.q = ''; S.f = ''; draw() },
+  open(v){ push({k:'card', id:v}) }, edit(v){ push({k:'form', id:v}) }, new(){ push({k:'form'}) }, many(){ push({k:'form', many:true}) },
+  tomany(){ ST[ST.length-1] = {k:'form', many:true}; draw() },
+  pay(v){ push({k:'pay', id:v}) }, pedit(v,b){ push({k:'pay', id:v, x:b.dataset.x}) }, arch(){ push({k:'arch'}) },
+  back(){ pop() },
+  mark(v){
+    const p = person(v), k = S.d; if(!p) return;
+    if(came(k,v)){ const t = DB.V[k][v]; delete DB.V[k][v]; if(save()) say('Նշումը հանված է՝ ' + p.n, () => { (DB.V[k] = DB.V[k] || {})[v] = t }) }
+    else{
+      const un = owes(p), n = left(p);
+      (DB.V[k] = DB.V[k] || {})[v] = k === today() ? clock() : '';
+      if(save()) say((n <= 0 ? 'Պարապմունքները վերջացել են՝ ' : un ? 'Նշված է, բայց վճարված չէ՝ ' : n === 1 ? 'Նշված է, սա վերջին պարապմունքն էր՝ ' : 'Նշված է՝ ') + p.n, () => { if(DB.V[k]) delete DB.V[k][v] }, n <= 0 || un);
+    }
+    draw();
+  },
+  ar(v){ const p = person(v), was = p.ar; p.ar = was ? null : today(); save(); say(was ? 'Վերադարձված է՝ ' + p.n : 'Արխիվում է՝ ' + p.n, () => { p.ar = was }); pop(2) },
+  del(v){ const p = person(v); push({k:'ask', h:'Ջնջե՞լ ընդմիշտ', t:'<b>' + esc(p.n) + '</b><br>Բոլոր այցելություններն ու վճարումները կջնջվեն։ Հետ բերել հնարավոր չի լինի։', y:'Ջնջել', go(){ DB.P = DB.P.filter(x => x.id !== v); for(const k in DB.V) delete DB.V[k][v]; save(); say('Ջնջված է՝ ' + p.n); pop(3) }}) },
+  pdel(){ const o = ST[ST.length-1], p = person(o.id), i = p.ps.findIndex(y => y.id === o.x), x = {...p.ps[i]}; if(x.b) p.ps[i].pd = null; else p.ps.splice(i,1); save(); say('Վճարումը ջնջված է', () => { if(x.b) p.ps[i].pd = x.pd; else p.ps.splice(i,0,x) }); pop() },
+  yes(){ ST[ST.length-1].go() },
+  async xl(v){ const r = await give(new File([xlsx(S.r)], `Marzasrah_${S.r}.xlsx`, {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), v === 'save'); if(r === 'saved') say('Ֆայլը ներբեռնումների մեջ է') },
+  async bk(){ const was = DB.bk; DB.bk = today(); const f = new File([JSON.stringify(DB)], `Marzasrah_patchen_${today()}.txt`, {type:'text/plain'}); DB.bk = was; const r = await give(f); if(r){ DB.bk = today(); save(); draw(); say(r === 'saved' ? 'Պատճենը ներբեռնումների մեջ է' : 'Պատճենն ուղարկված է') } },
+  rs(){ file.value = ''; file.click() }
+};
+app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(b && !b.disabled && !busy) A[b.dataset.a](b.dataset.v, b) });
+app.addEventListener('input', e => { if(e.target.id === 'q'){ S.q = e.target.value; document.getElementById('list').innerHTML = dayRows() } });
+app.addEventListener('change', e => { const t = e.target;
+  if(t.id === 'tm' && came(t.dataset.d, t.dataset.v)){ DB.V[t.dataset.d][t.dataset.v] = /^\d\d:\d\d/.test(t.value) ? t.value.slice(0,5) : ''; save() }
+  if(t.id === 'rd' && isDay(t.value) && t.value <= today()){ S.r = t.value; draw() }
+  if(t.id === 'fp'){ document.getElementById('fdl').hidden = !t.checked; document.getElementById('fd').required = t.checked }
+});
+app.addEventListener('submit', e => {
+  e.preventDefault(); if(busy) return;
+  const f = e.target.elements, o = ST[ST.length-1];
+  if(e.target.dataset.form === 'pay'){
+    const p = person(o.id), d = f.d.value; if(!isDay(d) || d > today()) return;
+    const old = JSON.stringify(p.ps), x = o.x ? p.ps.find(y => y.id === o.x) : p.ps.find(y => !y.pd);
+    if(x){ x.pd = d; if(!x.b) x.d = d } else p.ps.push({id:uid(), d, pd:d, b:false});
+    if(save()) say('Վճարումը գրանցված է՝ ' + p.n, () => { p.ps = JSON.parse(old) });
+    return pop();
+  }
+  const err = e.target.querySelector('.err'), g = f.g.value, l = Number(f.l.value);
+  const names = (o.many ? f.n.value.split('\n') : [f.n.value]).map(s => norm(s).slice(0,80)).filter(Boolean);
+  if(!names.length){ err.textContent = 'Գրեք անունը'; return }
+  if(!Number.isInteger(l)) return;
+  const has = new Set(DB.P.filter(p => p.id !== o.id).map(p => low(p.n)));
+  if(!o.many && has.has(low(names[0]))){ err.textContent = 'Այս անունով մարդ արդեն կա։ Ավելացրեք տարբերող նշում'; return }
+  if(o.id){
+    const p = person(o.id); p.n = names[0]; p.g = g; p.note = norm(f.note.value); p.adj += l - left(p);
+    sortP(); if(save()) say('Պահպանված է՝ ' + p.n); return pop();
+  }
+  let add = 0, dup = 0; const pd = f.pd.checked ? f.d.value : null;
+  for(const n of names){
+    if(has.has(low(n))){ dup++; continue }
+    has.add(low(n)); add++;
+    DB.P.push({id:uid(), n, g, note:o.many ? '' : norm(f.note.value), c:today(), ar:null, adj:l - SIZE, ps:[{id:uid(), d:today(), pd, b:true}]});
+  }
+  sortP(); if(save()) say(o.many ? `Ավելացված է՝ ${add}` + (dup ? `, արդեն կար՝ ${dup}` : '') : 'Ավելացված է՝ ' + names[0]); pop();
+});
+file.addEventListener('change', async () => {
+  const x = file.files[0]; if(!x) return;
+  let d; try{ d = clean(JSON.parse(await x.text())) }catch(e){ return say('Սա հավելվածի պատճեն չէ կամ ֆայլը վնասված է', null, true) }
+  push({k:'ask', h:'Վերականգնե՞լ պատճենից', t:`Պատճենում կա ${d.P.length} մարդ։ Հեռախոսի ներկայիս տվյալները կփոխարինվեն։`, y:'Վերականգնել', go(){ const old = DB; DB = d; sortP(); if(save()) say('Տվյալները վերականգնված են', () => { DB = old }); pop() }});
+});
+
+/* ===== Отправка файла: меню «Поделиться», а если телефон не умеет, то сохранение в «Загрузки» ===== */
+async function give(f, onlySave){
+  if(!onlySave && navigator.canShare && navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f], title:f.name}); return 'shared' }catch(e){ if(e.name === 'AbortError') return null }
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(f);
+  a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return 'saved';
+}
+
+/* ===== Excel-файл (.xlsx) без сторонних библиотек ===== */
+// стили: 0 обычный, 1 шапка, 2 по центру, 3 красный по центру, 4 заголовок, 5 жирный по центру
+function xlsx(k){
+  const m = k.slice(0,7), D = monDays(m).filter(d => d <= k), P = DB.P.filter(p => there(p,k)), yn = b => b ? 'Այո' : 'Ոչ';
+  const H = a => a.map(t => [t,1]);
+  const s1 = [[[`Հաշվետվություն՝ ${num(k)}, ${WD[dt(k).getDay()]}`,4]], [[`Եկել է՝ ${P.filter(p => came(k,p.id)).length}, չի եկել՝ ${P.filter(p => !came(k,p.id)).length}, չվճարած՝ ${P.filter(p => owes(p,k)).length}`,0]], H(['Անուն','Խումբ','Եկել է','Ժամ','Վճարված է','Մնացել է','Վերջին վճարումը'])]
+    .concat(P.slice().sort((a,b) => came(k,b.id) - came(k,a.id)).map(p => { const o = owes(p,k), n = left(p,k), l = lastPay(p,k); return [[p.n,0],[GR1[p.g],0],[yn(came(k,p.id)),2],[came(k,p.id) ? DB.V[k][p.id] : '',2],[yn(!o),o ? 3 : 2],[n,n <= 0 ? 3 : 2],[l ? num(l) : '',2]] }));
+  const Q = DB.P.filter(p => there(p,k) || D.some(d => came(d,p.id)));
+  const s2 = [[[`${cap(MON[m.slice(5)-1])} ${m.slice(0,4)}`,4]], [['',0]], H(['Անուն','Խումբ','Ընդամենը',...D.map(d => +d.slice(8))])]
+    .concat(Q.map(p => [[p.n,0],[GR1[p.g],0],[D.filter(d => came(d,p.id)).length,5],...D.map(d => [came(d,p.id) ? '✓' : '',2])]));
+  const pay = DB.P.flatMap(p => p.ps.filter(x => x.pd && x.pd.slice(0,7) === m && x.pd <= k).map(x => [x.pd,p])).sort((a,b) => a[0].localeCompare(b[0]));
+  const s3 = [[[`Վճարումներ՝ ${cap(MON[m.slice(5)-1])} ${m.slice(0,4)}`,4]], [[`Ընդամենը՝ ${pay.length}`,0]], H(['Օր','Անուն','Խումբ'])].concat(pay.map(([d,p]) => [[num(d),2],[p.n,0],[GR1[p.g],0]]));
+  const sh = [['Օր',s1,[30,14,10,9,13,11,18]],['Ամիս',s2,[30,14,12,...D.map(() => 4.5)]],['Վճարումներ',s3,[14,30,14]]];
+  const x = t => String(t).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g,'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const col = i => (i > 25 ? String.fromCharCode(64 + Math.floor(i/26)) : '') + String.fromCharCode(65 + i % 26);
+  const ns = 'http://schemas.openxmlformats.org/', hd = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const sheet = ([,rows,w],i) => hd + `<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${i ? '' : ' tabSelected="1"'}><pane ${i === 1 ? 'xSplit="3" ySplit="3" topLeftCell="D4" activePane="bottomRight"' : 'ySplit="3" topLeftCell="A4" activePane="bottomLeft"'} state="frozen"/></sheetView></sheetViews><cols>${w.map((c,j) => `<col min="${j+1}" max="${j+1}" width="${c}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,y) => `<row r="${y+1}">${r.map(([t,s],c) => { const a = `r="${col(c)}${y+1}" s="${s}"`; return typeof t === 'number' ? `<c ${a}><v>${t}</v></c>` : t === '' ? `<c ${a}/>` : `<c ${a} t="inlineStr"><is><t xml:space="preserve">${x(t)}</t></is></c>` }).join('')}</row>`).join('')}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${i === 1 ? 'landscape' : 'portrait'}"/></worksheet>`;
+  const font = (a,c) => `<font>${a}<sz val="11"/>${c ? `<color rgb="${c}"/>` : ''}<name val="Calibri"/></font>`, xf = (f,l,c) => `<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="0" xfId="0" applyFont="1" applyFill="1"${c ? ' applyAlignment="1"><alignment horizontal="center"/></xf>' : '/>'}`;
+  const files = [
+    ['[Content_Types].xml', hd + `<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sh.map((_,i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', hd + `<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', hd + `<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${sh.map(([n],i) => `<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', hd + `<Relationships xmlns="${ns}package/2006/relationships">${sh.map((_,i) => `<Relationship Id="rId${i+1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', hd + `<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="5">${font('')}${font('<b/>','FFFFFFFF')}${font('<b/>','FFC8141F')}<font><b/><sz val="15"/><name val="Calibri"/></font>${font('<b/>')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B48D4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6">${xf(0,0)}${xf(1,2,1)}${xf(0,0,1)}${xf(2,0,1)}${xf(3,0)}${xf(4,0,1)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sh.map((s,i) => [`xl/worksheets/sheet${i+1}.xml`, sheet(s,i)])
+  ];
+  return zip(files);
+}
+function zip(files){                   // обычный zip без сжатия
+  const te = new TextEncoder(), out = [], dir = [], T = Array.from({length:256}, (_,n) => { for(let i = 0; i < 8; i++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0 });
+  const now = new Date(), tt = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, dd = (now.getFullYear()-1980) << 9 | (now.getMonth()+1) << 5 | now.getDate();
+  const rec = a => { const b = new Uint8Array(a.reduce((s,x) => s + x[1], 0)), v = new DataView(b.buffer); let o = 0; for(const [n,l] of a){ l === 2 ? v.setUint16(o,n,true) : v.setUint32(o,n,true); o += l } return b };
+  let off = 0, ds = 0;
+  for(const [name,txt] of files){
+    const n = te.encode(name), d = te.encode(txt); let c = 0xFFFFFFFF; for(const b of d) c = T[(c ^ b) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+    const com = [[20,2],[0x800,2],[0,2],[tt,2],[dd,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    out.push(rec([[0x04034b50,4],...com]), n, d);
+    dir.push(rec([[0x02014b50,4],[20,2],...com,[0,2],[0,2],[0,2],[0,4],[off,4]]), n);
+    off += 30 + n.length + d.length; ds += 46 + n.length;
+  }
+  return new Blob([...out, ...dir, rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[ds,4],[off,4],[0,2]])]);
+}
+
+/* ===== Запуск ===== */
+const ok = load(); sortP();
+history.replaceState({n:0}, '');
+draw();
+if(!ok) say('Տվյալները չհաջողվեց կարդալ։ Վերականգնեք պատճենից', null, true);
+addEventListener('storage', e => { if(e.key === KEY){ load(); IDX = null; sortP(); if(!ST.length) draw() } });
+const newDay = () => { const T = today(); if(T === S.seen) return; const o = S.seen; S.seen = T; for(const k of ['d','c','r']) if(S[k] === o) S[k] = T; for(const k of ['cm','m']) if(S[k] === o.slice(0,7)) S[k] = T.slice(0,7); if(!ST.length) draw() };
+document.addEventListener('visibilitychange', () => { if(!document.hidden) newDay() }); setInterval(newDay, 30000);
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
